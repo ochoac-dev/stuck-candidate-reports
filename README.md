@@ -15,7 +15,7 @@ Select **Download demo CSV** in the app, or open `examples/demo.csv` from the re
 
 After a successful report, **Saved imports** keeps the CSV and its original report date in this browser on this device. Select a saved filename to rebuild the report after reloading or reopening the app. You can change the date and generate drafts again using the same saved CSV. Copy progress starts fresh with each report.
 
-Use **Remove** to clear a saved copy. Clearing browser storage also clears the saved list.
+When imports share a filename and report date, use the saved time and import number to find the right copy. Use **Remove** to clear a saved copy. Clearing browser storage also clears the saved list.
 
 ## Import and review rules
 

@@ -34,6 +34,7 @@ const savedList = document.getElementById("saved-import-list");
 const savedStatus = document.getElementById("saved-imports-status");
 const formatNumber = new Intl.NumberFormat("en");
 const formatDate = new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "UTC" });
+const formatSavedAt = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" });
 
 const localDate = new Date();
 dateInput.value = [
@@ -254,6 +255,13 @@ async function refreshSavedImports() {
     return;
   }
 
+  const labelKey = ({ name, reportDate }) => JSON.stringify([name, reportDate]);
+  const labelCounts = new Map();
+  for (const entry of imports) {
+    const key = labelKey(entry);
+    labelCounts.set(key, (labelCounts.get(key) ?? 0) + 1);
+  }
+
   const rows = document.createDocumentFragment();
   for (const entry of imports) {
     const row = document.createElement("li");
@@ -275,12 +283,22 @@ async function refreshSavedImports() {
     date.textContent = readableDate(entry.reportDate);
     open.append(name, date);
 
+    let removalLabel = `Remove ${entry.name} for ${date.textContent} from saved imports`;
+    if (labelCounts.get(labelKey(entry)) > 1) {
+      const version = `Saved ${formatSavedAt.format(entry.savedAt)} · Import ${entry.id}`;
+      const savedAt = document.createElement("span");
+      savedAt.className = "saved-date";
+      savedAt.textContent = version;
+      open.append(savedAt);
+      removalLabel += `. ${version}`;
+    }
+
     const remove = document.createElement("button");
     remove.className = "saved-remove";
     remove.type = "button";
     remove.disabled = busy;
     remove.textContent = "Remove";
-    remove.setAttribute("aria-label", `Remove ${entry.name} from saved imports`);
+    remove.setAttribute("aria-label", removalLabel);
     remove.addEventListener("click", () => removeSavedImport(entry.id));
 
     row.append(open, remove);
