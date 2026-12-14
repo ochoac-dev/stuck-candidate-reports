@@ -1,4 +1,4 @@
-/* global CandidateReports */
+/* global CandidateReports, SavedImports */
 "use strict";
 
 const form = document.getElementById("report-form");
@@ -28,6 +28,10 @@ const reviewPanel = document.getElementById("review-panel");
 const reviewHeading = document.getElementById("review-heading");
 const reviewList = document.getElementById("review-list");
 const moreReview = document.getElementById("more-review");
+const savedHeading = document.getElementById("saved-imports-heading");
+const savedEmpty = document.getElementById("saved-imports-empty");
+const savedList = document.getElementById("saved-import-list");
+const savedStatus = document.getElementById("saved-imports-status");
 const formatNumber = new Intl.NumberFormat("en");
 const formatDate = new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "UTC" });
 
@@ -43,6 +47,8 @@ let renderedReviews = 0;
 let selectedDraftIndex = -1;
 let managerItems = [];
 let copiedDrafts = 0;
+let currentSource = null;
+let busy = false;
 
 function resetResults() {
   report = undefined;
@@ -80,6 +86,10 @@ function showDraft(index) {
 
 function updateCopyProgress() {
   copyProgress.textContent = `${formatNumber.format(copiedDrafts)} of ${formatNumber.format(managerItems.length)} drafts copied`;
+}
+
+function readableDate(value) {
+  return formatDate.format(new Date(`${value}T00:00:00Z`));
 }
 
 function showManagers() {
@@ -180,7 +190,7 @@ function showImportNotes({ columnsReordered, ignoredColumns, dateFormats, applic
 }
 
 function showReport(reportDate) {
-  const dateLabel = `As of ${formatDate.format(new Date(`${reportDate}T00:00:00Z`))}`;
+  const dateLabel = `As of ${readableDate(reportDate)}`;
   draftDate.textContent = dateLabel;
   summaryDate.textContent = dateLabel;
   const counts = {
@@ -215,18 +225,77 @@ function showReport(reportDate) {
   start.focus();
 }
 
-form.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const file = fileInput.files[0];
-  const reportDate = dateInput.value;
-  resetResults();
-  if (!file || !reportDate) return;
+function setBusy(value) {
+  busy = value;
+  for (const control of [fileInput, dateInput, generate, ...savedList.querySelectorAll("button")]) {
+    control.disabled = value;
+  }
+}
 
-  for (const control of [fileInput, dateInput, generate]) control.disabled = true;
+function selectSource(source) {
+  currentSource = source;
+  selectedFile.textContent = source?.name || "Choose a CSV file";
+  selectedFile.title = source?.name || "";
+  fileInput.required = !source;
+
+  for (const button of savedList.querySelectorAll(".saved-open")) {
+    if (Number(button.dataset.importId) === source?.id) button.setAttribute("aria-current", "true");
+    else button.removeAttribute("aria-current");
+  }
+}
+
+async function refreshSavedImports() {
+  let imports;
+  try {
+    imports = await SavedImports.list();
+  } catch {
+    savedEmpty.hidden = true;
+    savedStatus.textContent = "Saved imports are unavailable in this browser. You can still generate drafts from a CSV.";
+    return;
+  }
+
+  const rows = document.createDocumentFragment();
+  for (const entry of imports) {
+    const row = document.createElement("li");
+    row.className = "saved-import-row";
+
+    const open = document.createElement("button");
+    open.className = "saved-open";
+    open.type = "button";
+    open.disabled = busy;
+    open.dataset.importId = entry.id;
+    if (entry.id === currentSource?.id) open.setAttribute("aria-current", "true");
+    open.addEventListener("click", () => openSavedImport(entry.id));
+
+    const name = document.createElement("span");
+    name.className = "saved-filename";
+    name.textContent = entry.name;
+    const date = document.createElement("span");
+    date.className = "saved-date";
+    date.textContent = readableDate(entry.reportDate);
+    open.append(name, date);
+
+    const remove = document.createElement("button");
+    remove.className = "saved-remove";
+    remove.type = "button";
+    remove.disabled = busy;
+    remove.textContent = "Remove";
+    remove.setAttribute("aria-label", `Remove ${entry.name} from saved imports`);
+    remove.addEventListener("click", () => removeSavedImport(entry.id));
+
+    row.append(open, remove);
+    rows.append(row);
+  }
+  savedEmpty.hidden = imports.length > 0;
+  savedList.replaceChildren(rows);
+}
+
+async function generateReport(source, reportDate) {
+  resetResults();
   emptyState.hidden = true;
   statusMessage.textContent = "Reading the CSV…";
   try {
-    report = CandidateReports.buildReport(await file.text(), reportDate);
+    report = CandidateReports.buildReport(await source.file.text(), reportDate);
     showReport(reportDate);
   } catch (error) {
     statusMessage.textContent = "";
@@ -234,19 +303,83 @@ form.addEventListener("submit", async (event) => {
     errorMessage.hidden = false;
     emptyState.hidden = false;
     errorMessage.focus();
+    return;
+  }
+
+  if (source.id) return;
+  try {
+    const id = await SavedImports.save({ name: source.name, reportDate, file: source.file });
+    selectSource({ ...source, id });
+    savedStatus.textContent = "CSV saved in this browser.";
+    await refreshSavedImports();
+  } catch {
+    savedStatus.textContent = "This report is available for this visit. The browser could not save the CSV.";
+  }
+}
+
+async function openSavedImport(id) {
+  if (busy) return;
+  setBusy(true);
+  savedStatus.textContent = "";
+  try {
+    const source = await SavedImports.get(id);
+    if (!source) {
+      savedStatus.textContent = "This saved import has already been removed.";
+      await refreshSavedImports();
+      return;
+    }
+    fileInput.value = "";
+    selectSource(source);
+    dateInput.value = source.reportDate;
+    await generateReport(source, source.reportDate);
+  } catch {
+    savedStatus.textContent = "The saved CSV could not be opened.";
   } finally {
-    for (const control of [fileInput, dateInput, generate]) control.disabled = false;
+    setBusy(false);
+  }
+}
+
+async function removeSavedImport(id) {
+  if (busy) return;
+  setBusy(true);
+  try {
+    await SavedImports.remove(id);
+    if (currentSource?.id === id) {
+      fileInput.value = "";
+      selectSource(null);
+      resetResults();
+    }
+    savedStatus.textContent = "Saved import removed.";
+    await refreshSavedImports();
+    savedHeading.focus();
+  } catch {
+    savedStatus.textContent = "The saved import could not be removed.";
+  } finally {
+    setBusy(false);
+  }
+}
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!currentSource || !dateInput.value || busy) return;
+
+  setBusy(true);
+  try {
+    await generateReport(currentSource, dateInput.value);
+  } finally {
+    setBusy(false);
   }
 });
 
 fileInput.addEventListener("change", () => {
-  const filename = fileInput.files[0]?.name;
-  selectedFile.textContent = filename || "Choose a CSV file";
-  selectedFile.title = filename || "";
+  const file = fileInput.files[0];
+  selectSource(file ? { name: file.name, file } : null);
+  savedStatus.textContent = "";
   resetResults();
 });
 dateInput.addEventListener("input", resetResults);
 moreReview.addEventListener("click", () => showMoreReview(true));
+refreshSavedImports();
 
 for (const target of [draftSubject, draftBody]) {
   target.addEventListener("copy", (event) => {

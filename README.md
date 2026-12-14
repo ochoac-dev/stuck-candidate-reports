@@ -11,6 +11,12 @@ Turn a weekly applicant CSV into one plain-text email draft per hiring manager. 
 
 Select **Download demo CSV** in the app, or open `examples/demo.csv` from the repository folder. Run it with a report date of **November 30, 2026**. Expect 8 records read, 3 stuck applications across 2 drafts, 2 review records, 1 duplicate removed, and 1 person with applications for multiple jobs.
 
+## Reopen a saved CSV
+
+After a successful report, **Saved imports** keeps the CSV and its original report date in this browser on this device. Select a saved filename to rebuild the report after reloading or reopening the app. You can change the date and generate drafts again using the same saved CSV. Copy progress starts fresh with each report.
+
+Use **Remove** to clear a saved copy. Clearing browser storage also clears the saved list.
+
 ## Import and review rules
 
 The UTF-8 CSV needs these column names in any order.
