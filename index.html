@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Stuck Candidate Reports</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="vendor/papaparse.min.js" defer></script>
+    <script src="reports.js" defer></script>
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <main class="workspace">
+      <header class="page-heading">
+        <div class="heading-copy">
+          <h1>Stuck Candidate Reports</h1>
+          <p>Turn a weekly applicant export into follow-up emails for hiring managers.</p>
+        </div>
+        <p class="local-note">Files stay on this device</p>
+      </header>
+
+      <div class="report-layout">
+        <aside class="panel setup-panel" aria-labelledby="setup-heading">
+          <header class="section-intro">
+            <h2 id="setup-heading">Generate a report</h2>
+            <p>Choose the weekly export and the date to use for follow-up.</p>
+          </header>
+
+          <form class="report-form" id="report-form">
+            <div class="field file-field">
+              <input class="file-input" id="csv" type="file" accept=".csv,text/csv" aria-labelledby="csv-label" required>
+              <label class="file-picker" for="csv">
+                <span class="picker-icon" aria-hidden="true"></span>
+                <span class="picker-copy">
+                  <strong id="csv-label">Applicant CSV</strong>
+                  <span id="selected-file">Choose a CSV file</span>
+                </span>
+              </label>
+            </div>
+            <div class="field date-field">
+              <label for="report-date">Report date</label>
+              <input id="report-date" type="date" required>
+            </div>
+            <button class="primary" id="generate" type="submit">Generate drafts</button>
+          </form>
+
+          <div class="setup-footer">
+            <a class="demo-link" href="examples/demo.csv" download>Download demo CSV</a>
+            <p>Use November 30, 2026 for the demo.</p>
+          </div>
+        </aside>
+
+        <section class="output-area" aria-label="Report output">
+          <p class="error" id="error" role="alert" tabindex="-1" hidden></p>
+          <p class="run-status" id="run-status" role="status" aria-live="polite"></p>
+          <div class="panel empty-state" id="empty-state">
+            <span class="empty-icon" aria-hidden="true"></span>
+            <h2>Hiring manager drafts</h2>
+            <p>Generate a report to see the email drafts and the records that need your review.</p>
+          </div>
+
+          <div id="results" hidden>
+            <section class="panel summary" aria-labelledby="summary-heading">
+              <div class="summary-header">
+                <h2 id="summary-heading" tabindex="-1">Report summary</h2>
+                <p id="summary-date"></p>
+              </div>
+              <dl>
+                <div><dt>Stuck applications</dt><dd id="stuck-count"></dd></div>
+                <div><dt>Email drafts</dt><dd id="draft-count"></dd></div>
+                <div><dt>Records to review</dt><dd id="review-count"></dd></div>
+                <div><dt>Records read</dt><dd id="records-read"></dd></div>
+                <div><dt>Duplicates removed</dt><dd id="duplicate-count"></dd></div>
+                <div><dt>People with multiple jobs</dt><dd id="multi-job-count"></dd></div>
+              </dl>
+              <div class="import-notes" id="import-notes" hidden>
+                <h3>Import notes</h3>
+                <ul id="import-note-list"></ul>
+              </div>
+            </section>
+
+            <details class="panel review" id="review-panel" hidden>
+              <summary id="review-heading">Records to review</summary>
+              <p>Use the record number to find the entry in the CSV. The header is record 1 unless the file starts with blank lines.</p>
+              <ol id="review-list"></ol>
+              <button type="button" class="secondary" id="more-review" hidden>Show more records</button>
+            </details>
+
+            <section class="panel draft-panel" id="draft-panel" aria-labelledby="draft-heading">
+              <div class="draft-header">
+                <h2 id="draft-heading">Email drafts</h2>
+                <div class="field">
+                  <label for="manager">Hiring manager</label>
+                  <select id="manager"></select>
+                </div>
+              </div>
+              <div class="copy-header">
+                <label for="draft-subject">Subject</label>
+                <button type="button" class="secondary" data-copy="draft-subject">Copy subject</button>
+              </div>
+              <input id="draft-subject" type="text" readonly>
+              <div class="copy-header body-header">
+                <label for="draft-body">Message</label>
+                <button type="button" class="secondary" data-copy="draft-body">Copy message</button>
+              </div>
+              <textarea id="draft-body" rows="13" readonly></textarea>
+              <p class="copy-status" id="copy-status" role="status" aria-live="polite"></p>
+            </section>
+          </div>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

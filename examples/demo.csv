@@ -1,0 +1,9 @@
+Candidate Name,Email,Job Title,Hiring Manager,Status,Status Date,Assessment Score
+Alex Demo,alex@example.test,Installer,Jamie Lead,Assessment Completed,2026-11-24,80
+Alex Demo,alex@example.test,Installer,Jamie Lead,Assessment Completed,24 Nov 2026,80
+Alex Demo,alex@example.test,Dispatcher,Terry Lead,Interview Requested,11/24/2026,85
+Blake Demo,blake@example.test,Installer,Jamie Lead,Offer Sent,2026-11-20,92
+Casey Demo,casey@example.test,Installer,Jamie Lead,Interview Requested,2026-11-27,
+Dana Demo,dana@example.test,Installer,,Send Assessment,11/17/2026,
+Ellis Demo,ellis@example.test,Installer,Terry Lead,Rejected,2026-11-16,
+Frankie Demo,frankie@example.test,Installer,Terry Lead,Assessment Completed,,

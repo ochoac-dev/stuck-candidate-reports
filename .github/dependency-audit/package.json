@@ -1,0 +1,8 @@
+{
+  "name": "stuck-candidate-reports-audit",
+  "private": true,
+  "version": "1.0.0",
+  "dependencies": {
+    "papaparse": "5.7.1"
+  }
+}
