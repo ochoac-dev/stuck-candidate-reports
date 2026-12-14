@@ -3,11 +3,15 @@
 
 const form = document.getElementById("report-form");
 const fileInput = document.getElementById("csv");
+const selectedFile = document.getElementById("selected-file");
 const dateInput = document.getElementById("report-date");
 const generate = document.getElementById("generate");
 const errorMessage = document.getElementById("error");
 const statusMessage = document.getElementById("run-status");
+const emptyState = document.getElementById("empty-state");
 const results = document.getElementById("results");
+const summaryHeading = document.getElementById("summary-heading");
+const summaryDate = document.getElementById("summary-date");
 const draftPanel = document.getElementById("draft-panel");
 const managerInput = document.getElementById("manager");
 const draftSubject = document.getElementById("draft-subject");
@@ -18,6 +22,7 @@ const reviewHeading = document.getElementById("review-heading");
 const reviewList = document.getElementById("review-list");
 const moreReview = document.getElementById("more-review");
 const formatNumber = new Intl.NumberFormat("en");
+const formatDate = new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "UTC" });
 
 const localDate = new Date();
 dateInput.value = [
@@ -32,6 +37,7 @@ let renderedReviews = 0;
 function resetResults() {
   report = undefined;
   results.hidden = true;
+  emptyState.hidden = false;
   errorMessage.hidden = true;
   errorMessage.textContent = "";
   statusMessage.textContent = "";
@@ -70,7 +76,8 @@ function showMoreReview() {
   moreReview.hidden = renderedReviews >= report.review.length;
 }
 
-function showReport() {
+function showReport(reportDate) {
+  summaryDate.textContent = `As of ${formatDate.format(new Date(`${reportDate}T00:00:00Z`))}`;
   const counts = {
     "records-read": report.recordsRead,
     "stuck-count": report.stuckCount,
@@ -100,7 +107,9 @@ function showReport() {
     const total = formatNumber.format(report.drafts.length);
     statusMessage.textContent = `${total} email ${report.drafts.length === 1 ? "draft" : "drafts"} ready.`;
   }
+  emptyState.hidden = true;
   results.hidden = false;
+  summaryHeading.focus();
 }
 
 form.addEventListener("submit", async (event) => {
@@ -111,20 +120,28 @@ form.addEventListener("submit", async (event) => {
   if (!file || !reportDate) return;
 
   for (const control of [fileInput, dateInput, generate]) control.disabled = true;
+  emptyState.hidden = true;
   statusMessage.textContent = "Reading the CSV…";
   try {
     report = CandidateReports.buildReport(await file.text(), reportDate);
-    showReport();
+    showReport(reportDate);
   } catch (error) {
     statusMessage.textContent = "";
     errorMessage.textContent = error instanceof Error ? error.message : "The export could not be read.";
     errorMessage.hidden = false;
+    emptyState.hidden = false;
+    errorMessage.focus();
   } finally {
     for (const control of [fileInput, dateInput, generate]) control.disabled = false;
   }
 });
 
-fileInput.addEventListener("change", resetResults);
+fileInput.addEventListener("change", () => {
+  const filename = fileInput.files[0]?.name;
+  selectedFile.textContent = filename || "Choose a CSV file";
+  selectedFile.title = filename || "";
+  resetResults();
+});
 dateInput.addEventListener("input", resetResults);
 managerInput.addEventListener("change", showDraft);
 moreReview.addEventListener("click", showMoreReview);

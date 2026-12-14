@@ -9,7 +9,7 @@ Turn a weekly applicant CSV into one plain-text email draft per hiring manager. 
 3. Select **Generate drafts**. Pick a hiring manager, then copy the subject and message into an email. Address the email to the hiring manager.
 4. Open **Records to review** for entries that need a correction or a decision before follow-up. The record number counts CSV records, including the header. A quoted field with line breaks is still part of one record.
 
-Try `examples/demo.csv` with a report date of **November 30, 2026**. Expect 8 records read, 3 stuck applications across 2 drafts, 2 review records, 1 duplicate removed, and 1 person with applications for multiple jobs.
+Select **Download demo CSV** in the app, or open `examples/demo.csv` from the repository folder. Run it with a report date of **November 30, 2026**. Expect 8 records read, 3 stuck applications across 2 drafts, 2 review records, 1 duplicate removed, and 1 person with applications for multiple jobs.
 
 ## Import and review rules
 
