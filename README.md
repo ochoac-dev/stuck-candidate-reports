@@ -35,4 +35,6 @@ Extra columns such as Assessment Score are ignored. Accepted status dates includ
 
 From the repository folder, run `node --test` with Node.js 20 or newer. The tests require no package installation. They cover the reporting rules, messy exports, and a generated 12,000-record report.
 
+GitHub Actions checks the browser script syntax and runs the same tests on pull requests targeting `main` and pushes to `main`.
+
 The parser is bundled with its license. [Papa Parse 5.5.3](https://github.com/mholt/PapaParse/tree/5.5.3)
