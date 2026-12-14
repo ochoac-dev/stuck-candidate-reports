@@ -12,6 +12,8 @@ const emptyState = document.getElementById("empty-state");
 const results = document.getElementById("results");
 const summaryHeading = document.getElementById("summary-heading");
 const summaryDate = document.getElementById("summary-date");
+const importNotes = document.getElementById("import-notes");
+const importNoteList = document.getElementById("import-note-list");
 const draftPanel = document.getElementById("draft-panel");
 const managerInput = document.getElementById("manager");
 const draftSubject = document.getElementById("draft-subject");
@@ -76,6 +78,25 @@ function showMoreReview() {
   moreReview.hidden = renderedReviews >= report.review.length;
 }
 
+function showImportNotes({ columnsReordered, ignoredColumns, dateFormats, applicationsWithHistory }) {
+  const notes = [];
+  if (dateFormats.length > 1) notes.push(`Read ${dateFormats.length} date formats (${dateFormats.join(", ")}).`);
+  if (columnsReordered) notes.push("Matched reordered columns by header name.");
+  if (ignoredColumns.length) notes.push(`Ignored extra columns (${ignoredColumns.join(", ")}).`);
+  if (applicationsWithHistory) {
+    const total = formatNumber.format(applicationsWithHistory);
+    const noun = applicationsWithHistory === 1 ? "application" : "applications";
+    notes.push(`Used the latest dated record for ${total} ${noun} with older records.`);
+  }
+
+  importNoteList.replaceChildren(...notes.map((note) => {
+    const item = document.createElement("li");
+    item.textContent = note;
+    return item;
+  }));
+  importNotes.hidden = notes.length === 0;
+}
+
 function showReport(reportDate) {
   summaryDate.textContent = `As of ${formatDate.format(new Date(`${reportDate}T00:00:00Z`))}`;
   const counts = {
@@ -89,6 +110,7 @@ function showReport(reportDate) {
   for (const [id, count] of Object.entries(counts)) {
     document.getElementById(id).textContent = formatNumber.format(count);
   }
+  showImportNotes(report.importDetails);
 
   draftPanel.hidden = report.drafts.length === 0;
   for (const [index, draft] of report.drafts.entries()) {

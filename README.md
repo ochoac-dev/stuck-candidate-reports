@@ -24,7 +24,7 @@ The UTF-8 CSV needs these column names in any order.
 | Status | Selects the follow-up rule |
 | Status Date | Dates the current snapshot and starts the follow-up clock |
 
-Extra columns such as Assessment Score are ignored. Accepted status dates include `2026-11-27`, `11/27/2026` (US month/day/year), and `27 Nov 2026`. A blank or header-only file reports zero applicants. If the page reports missing columns or broken CSV quoting, correct the export and run it again.
+Accepted status dates include `2026-11-27`, `11/27/2026` (US month/day/year), and `27 Nov 2026`. The report shows an import note when it reads mixed date formats, matches reordered columns, ignores extra columns such as Assessment Score, or uses newer records for the same application. A blank or header-only file reports zero applicants. If the page reports missing columns or broken CSV quoting, correct the export and run it again.
 
 - Assessment Completed and Interview Requested qualify after two weekdays. Count Monday through Friday starting the day after the status date and include the report date. A Friday status change first qualifies on Tuesday. This version uses weekdays without a holiday calendar.
 - New candidate, Send Assessment, Interview Scheduled, and Offer Sent qualify at eight calendar days. Rejected is excluded. The draft shows elapsed calendar days, even for the two rules that use weekdays to qualify.

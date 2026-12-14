@@ -57,16 +57,16 @@
 
   function parseStatusDate(value) {
     const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-    if (iso) return calendarDay(Number(iso[1]), Number(iso[2]), Number(iso[3]));
+    if (iso) return { day: calendarDay(Number(iso[1]), Number(iso[2]), Number(iso[3])), format: "YYYY-MM-DD" };
 
     const us = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(value);
-    if (us) return calendarDay(Number(us[3]), Number(us[1]), Number(us[2]));
+    if (us) return { day: calendarDay(Number(us[3]), Number(us[1]), Number(us[2])), format: "M/D/YYYY" };
 
     const namedMonth = /^(\d{1,2}) ([a-z]{3}) (\d{4})$/i.exec(value);
-    if (!namedMonth) return null;
+    if (!namedMonth) return { day: null, format: null };
 
     const month = months.indexOf(namedMonth[2].toLowerCase()) + 1;
-    return calendarDay(Number(namedMonth[3]), month, Number(namedMonth[1]));
+    return { day: calendarDay(Number(namedMonth[3]), month, Number(namedMonth[1])), format: "D Mon YYYY" };
   }
 
   function businessDaysBetween(start, end) {
@@ -93,9 +93,10 @@
     }
 
     const headerIndex = parsed.data.findIndex((row) => !isBlankLine(row));
-    if (headerIndex === -1) return [];
+    if (headerIndex === -1) return { records: [], columnsReordered: false, ignoredColumns: [] };
 
-    const headers = parsed.data[headerIndex].map(normalize);
+    const columnNames = parsed.data[headerIndex].map(clean);
+    const headers = columnNames.map(normalize);
     const required = columns.map(normalize);
     const positions = required.map((column) => headers.indexOf(column));
     const missing = columns.filter((_, index) => positions[index] === -1);
@@ -117,15 +118,23 @@
       }
 
       const [name, email, job, manager, status, date] = positions.map((position) => clean(row[position]));
+      const parsedDate = parseStatusDate(date);
       records.push({
         number: index + 1,
         name, email, job, manager, status, date,
         managerKey: normalize(manager),
         statusKey: normalize(status),
-        day: parseStatusDate(date),
+        day: parsedDate.day,
+        dateFormat: parsedDate.format,
       });
     }
-    return records;
+    return {
+      records,
+      columnsReordered: positions.some((position, index) => index > 0 && position < positions[index - 1]),
+      ignoredColumns: columnNames
+        .map((name, index) => name || `Unnamed column ${index + 1}`)
+        .filter((_, index) => !required.includes(headers[index])),
+    };
   }
 
   function recordProblems(record, reportDay) {
@@ -196,17 +205,20 @@
   }
 
   function buildReport(csv, reportDate) {
-    const reportDay = parseStatusDate(reportDate);
-    if (reportDay === null || !/^\d{4}-\d{2}-\d{2}$/.test(reportDate)) {
+    const parsedReportDate = parseStatusDate(reportDate);
+    const reportDay = parsedReportDate.day;
+    if (reportDay === null || parsedReportDate.format !== "YYYY-MM-DD") {
       throw new Error("Choose a valid report date.");
     }
 
-    const records = readRecords(csv);
+    const { records, columnsReordered, ignoredColumns } = readRecords(csv);
+    const dateFormats = new Set();
     const groups = new Map();
     const jobsByPerson = new Map();
     const review = new Map();
     const managers = new Map();
     let duplicates = 0;
+    let applicationsWithHistory = 0;
     let stuckCount = 0;
 
     function addReview(record, reasons) {
@@ -222,6 +234,7 @@
     }
 
     for (const record of records) {
+      if (record.day !== null) dateFormats.add(record.dateFormat);
       addReview(record, recordProblems(record, reportDay));
       if (!record.email || !record.job) continue;
 
@@ -241,8 +254,13 @@
     }
 
     for (const snapshots of groups.values()) {
-      const current = currentRecord([...snapshots.values()], addReview);
-      if (!current || review.has(current.number) || current.statusKey === "rejected") continue;
+      const applicationRecords = [...snapshots.values()];
+      const current = currentRecord(applicationRecords, addReview);
+      if (!current || review.has(current.number)) continue;
+      if (applicationRecords.some((record) => record.day !== null && record.day < current.day)) {
+        applicationsWithHistory += 1;
+      }
+      if (current.statusKey === "rejected") continue;
 
       const rule = rules.get(current.statusKey);
       const days = reportDay - current.day;
@@ -272,6 +290,12 @@
       duplicates,
       multiJobPeople: [...jobsByPerson.values()].filter((jobs) => jobs.size > 1).length,
       stuckCount,
+      importDetails: {
+        columnsReordered,
+        ignoredColumns,
+        dateFormats: [...dateFormats],
+        applicationsWithHistory,
+      },
     };
   }
 

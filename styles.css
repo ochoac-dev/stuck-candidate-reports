@@ -479,3 +479,22 @@ textarea {
 @media (prefers-reduced-motion: no-preference) {
   button, .file-picker { transition: background-color 140ms, border-color 140ms; }
 }
+.import-notes {
+  border-top: 1px solid var(--border);
+  margin-top: 1rem;
+  padding-top: .82rem;
+  overflow-wrap: anywhere;
+}
+
+.import-notes h3 {
+  font-size: .84rem;
+  margin: 0 0 .35rem;
+}
+
+.import-notes ul {
+  color: var(--quiet);
+  font-size: .84rem;
+  line-height: 1.5;
+  margin: 0;
+  padding-inline-start: 1rem;
+}

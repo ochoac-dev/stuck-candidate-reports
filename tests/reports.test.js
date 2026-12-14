@@ -55,6 +55,7 @@ test("uses newest snapshots regardless of row order, including rejection and man
   assert.match(report.drafts[0].body, /Sam Demo.*Dispatcher/);
   assert.doesNotMatch(report.drafts[0].body, /Alex Demo/);
   assert.equal(report.review.length, 0);
+  assert.equal(report.importDetails.applicationsWithHistory, 2);
 });
 
 test("collapses equivalent date and case variants while preserving different jobs", () => {
@@ -141,6 +142,12 @@ test("reads shuffled columns, a UTF-8 BOM, quotes, multiline fields, and extra c
     ["Sam Demo", "Dispatcher", 9], ["Lee, Alex", 'Lead "A" Installer', 8],
   ]);
   assert.doesNotMatch(report.drafts[0].body, /Ignored|Score/);
+  assert.deepEqual(report.importDetails, {
+    columnsReordered: true,
+    ignoredColumns: ["Unknown Column", "Assessment Score"],
+    dateFormats: ["D Mon YYYY", "M/D/YYYY"],
+    applicationsWithHistory: 0,
+  });
 });
 
 test("empty, whitespace-only, and header-only inputs return zero records", () => {
