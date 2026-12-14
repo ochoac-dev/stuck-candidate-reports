@@ -6,8 +6,8 @@ Turn a weekly applicant CSV into one plain-text email draft per hiring manager. 
 
 1. Open `index.html` from the repository folder in Chrome, Edge, or Firefox.
 2. Choose the applicant CSV and check the report date. It defaults to today.
-3. Select **Generate drafts**. Pick a hiring manager, then copy the subject and message into an email. Address the email to the hiring manager.
-4. Open **Records to review** for entries that need a correction or a decision before follow-up. The record number counts CSV records, including the header. A quoted field with line breaks is still part of one record.
+3. Select **Generate drafts**, then choose a hiring manager from the list beside the draft. Copy the subject and message into your email and address it to that manager. The list marks a draft **Copied** once both fields have been copied. A new report starts a fresh checklist.
+4. Open **Records to review** for entries that need a correction or a decision before follow-up. The record number counts CSV records, including the header. A quoted field with line breaks is still part of one record. Open **Import statistics** for the report totals and CSV import notes.
 
 Select **Download demo CSV** in the app, or open `examples/demo.csv` from the repository folder. Run it with a report date of **November 30, 2026**. Expect 8 records read, 3 stuck applications across 2 drafts, 2 review records, 1 duplicate removed, and 1 person with applications for multiple jobs.
 

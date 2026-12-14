@@ -10,12 +10,17 @@ const errorMessage = document.getElementById("error");
 const statusMessage = document.getElementById("run-status");
 const emptyState = document.getElementById("empty-state");
 const results = document.getElementById("results");
+const importStats = document.getElementById("import-stats");
 const summaryHeading = document.getElementById("summary-heading");
 const summaryDate = document.getElementById("summary-date");
 const importNotes = document.getElementById("import-notes");
 const importNoteList = document.getElementById("import-note-list");
 const draftPanel = document.getElementById("draft-panel");
-const managerInput = document.getElementById("manager");
+const draftHeading = document.getElementById("draft-heading");
+const draftDate = document.getElementById("draft-date");
+const managerList = document.getElementById("manager-list");
+const selectedManager = document.getElementById("selected-manager");
+const copyProgress = document.getElementById("copy-progress");
 const draftSubject = document.getElementById("draft-subject");
 const draftBody = document.getElementById("draft-body");
 const copyStatus = document.getElementById("copy-status");
@@ -35,6 +40,9 @@ dateInput.value = [
 
 let report;
 let renderedReviews = 0;
+let selectedDraftIndex = -1;
+let managerItems = [];
+let copiedDrafts = 0;
 
 function resetResults() {
   report = undefined;
@@ -44,7 +52,11 @@ function resetResults() {
   errorMessage.textContent = "";
   statusMessage.textContent = "";
   copyStatus.textContent = "";
-  managerInput.replaceChildren();
+  managerList.replaceChildren();
+  managerItems = [];
+  selectedDraftIndex = -1;
+  copiedDrafts = 0;
+  importStats.open = false;
   draftSubject.value = "";
   draftBody.value = "";
   reviewList.replaceChildren();
@@ -52,12 +64,77 @@ function resetResults() {
   renderedReviews = 0;
 }
 
-function showDraft() {
-  const draft = report.drafts[managerInput.value];
+function showDraft(index) {
+  if (index === selectedDraftIndex) return;
+  managerItems[selectedDraftIndex]?.button.setAttribute("aria-pressed", "false");
+  selectedDraftIndex = index;
+  managerItems[index].button.setAttribute("aria-pressed", "true");
+
+  const draft = report.drafts[index];
+  selectedManager.textContent = draft.name;
   draftSubject.value = draft.subject;
   draftBody.value = draft.body;
   draftBody.scrollTop = 0;
   copyStatus.textContent = "";
+}
+
+function updateCopyProgress() {
+  copyProgress.textContent = `${formatNumber.format(copiedDrafts)} of ${formatNumber.format(managerItems.length)} drafts copied`;
+}
+
+function showManagers() {
+  const items = document.createDocumentFragment();
+  managerItems = report.drafts.map((draft, index) => {
+    const row = document.createElement("li");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "manager-option";
+    button.setAttribute("aria-pressed", "false");
+    button.setAttribute("aria-controls", "draft-content");
+    button.addEventListener("click", () => showDraft(index));
+
+    const name = document.createElement("span");
+    name.className = "manager-name";
+    name.textContent = draft.name;
+
+    const count = document.createElement("span");
+    count.className = "manager-count";
+    const total = draft.candidates.length;
+    count.textContent = `${formatNumber.format(total)} ${total === 1 ? "application" : "applications"}`;
+
+    const status = document.createElement("span");
+    status.className = "manager-status";
+    status.dataset.copyState = "empty";
+    status.textContent = "Not copied";
+
+    button.append(name, count, status);
+    row.append(button);
+    items.append(row);
+    return { button, status, copiedFields: new Set() };
+  });
+
+  managerList.replaceChildren(items);
+  updateCopyProgress();
+  showDraft(0);
+}
+
+function markFieldCopied(activeReport, index, target) {
+  const item = report === activeReport ? managerItems[index] : undefined;
+  if (!item) return;
+  const label = target === draftSubject ? "Subject" : "Message";
+  if (!item.copiedFields.has(target.id)) {
+    item.copiedFields.add(target.id);
+    if (item.copiedFields.size === 2) {
+      item.status.textContent = "Copied";
+      item.status.dataset.copyState = "complete";
+      copiedDrafts += 1;
+      updateCopyProgress();
+    } else {
+      item.status.textContent = `${label} copied`;
+      item.status.dataset.copyState = "partial";
+    }
+  }
+  if (index === selectedDraftIndex) copyStatus.textContent = `${label} copied.`;
 }
 
 function showMoreReview(focusNextRecord = false) {
@@ -103,7 +180,9 @@ function showImportNotes({ columnsReordered, ignoredColumns, dateFormats, applic
 }
 
 function showReport(reportDate) {
-  summaryDate.textContent = `As of ${formatDate.format(new Date(`${reportDate}T00:00:00Z`))}`;
+  const dateLabel = `As of ${formatDate.format(new Date(`${reportDate}T00:00:00Z`))}`;
+  draftDate.textContent = dateLabel;
+  summaryDate.textContent = dateLabel;
   const counts = {
     "records-read": report.recordsRead,
     "stuck-count": report.stuckCount,
@@ -118,11 +197,7 @@ function showReport(reportDate) {
   showImportNotes(report.importDetails);
 
   draftPanel.hidden = report.drafts.length === 0;
-  for (const [index, draft] of report.drafts.entries()) {
-    const total = formatNumber.format(draft.candidates.length);
-    managerInput.add(new Option(`${draft.name} (${total})`, index));
-  }
-  if (report.drafts.length) showDraft();
+  if (!draftPanel.hidden) showManagers();
 
   reviewPanel.hidden = report.review.length === 0;
   reviewHeading.textContent = `Records to review (${formatNumber.format(report.review.length)})`;
@@ -136,7 +211,8 @@ function showReport(reportDate) {
   }
   emptyState.hidden = true;
   results.hidden = false;
-  summaryHeading.focus();
+  const start = draftPanel.hidden ? (reviewPanel.hidden ? summaryHeading : reviewHeading) : draftHeading;
+  start.focus();
 }
 
 form.addEventListener("submit", async (event) => {
@@ -170,21 +246,30 @@ fileInput.addEventListener("change", () => {
   resetResults();
 });
 dateInput.addEventListener("input", resetResults);
-managerInput.addEventListener("change", showDraft);
 moreReview.addEventListener("click", () => showMoreReview(true));
+
+for (const target of [draftSubject, draftBody]) {
+  target.addEventListener("copy", (event) => {
+    if (event.isTrusted && target.value && target.selectionStart === 0
+      && target.selectionEnd === target.value.length) {
+      markFieldCopied(report, selectedDraftIndex, target);
+    }
+  });
+}
 
 for (const button of document.querySelectorAll("[data-copy]")) {
   button.addEventListener("click", async () => {
+    const activeReport = report;
+    const index = selectedDraftIndex;
     const target = document.getElementById(button.dataset.copy);
-    const label = target === draftSubject ? "Subject" : "Message";
-    const draftValue = target.value;
     try {
-      await navigator.clipboard.writeText(draftValue);
-      if (draftValue === target.value) copyStatus.textContent = `${label} copied.`;
+      await navigator.clipboard.writeText(target.value);
+      markFieldCopied(activeReport, index, target);
     } catch {
-      if (draftValue !== target.value) return;
+      if (activeReport !== report || index !== selectedDraftIndex) return;
       target.focus();
       target.select();
+      const label = target === draftSubject ? "Subject" : "Message";
       copyStatus.textContent = `${label} selected. Press Ctrl+C (Windows) or Command+C (Mac) to copy.`;
     }
   });
