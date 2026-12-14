@@ -46,6 +46,18 @@
     return clean(value).toLowerCase();
   }
 
+  function nameAndJobKey(record) {
+    return JSON.stringify([normalize(record.name), normalize(record.job)]);
+  }
+
+  function rememberPartialRecord(index, key, record) {
+    const previous = index.get(key);
+    // An undated record could be newer than any dated snapshot.
+    if (!previous || (record.day ?? Infinity) > (previous.day ?? Infinity)) {
+      index.set(key, record);
+    }
+  }
+
   function calendarDay(year, month, day) {
     const date = new Date(Date.UTC(year, month - 1, day));
     if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1
@@ -215,6 +227,8 @@
     const dateFormats = new Set();
     const groups = new Map();
     const jobsByPerson = new Map();
+    const missingJobsByEmail = new Map();
+    const missingEmailsByNameAndJob = new Map();
     const review = new Map();
     const managers = new Map();
     let duplicates = 0;
@@ -236,7 +250,13 @@
     for (const record of records) {
       if (record.day !== null) dateFormats.add(record.dateFormat);
       addReview(record, recordProblems(record, reportDay));
-      if (!record.email || !record.job) continue;
+      if (!record.email || !record.job) {
+        if (record.email) rememberPartialRecord(missingJobsByEmail, normalize(record.email), record);
+        else if (record.name && record.job) {
+          rememberPartialRecord(missingEmailsByNameAndJob, nameAndJobKey(record), record);
+        }
+        continue;
+      }
 
       const personKey = normalize(record.email);
       const jobKey = normalize(record.job);
@@ -268,6 +288,18 @@
         ? businessDaysBetween(current.day, reportDay) >= rule.businessDays
         : days > 7;
       if (!stuck) continue;
+
+      const possibleUpdates = [
+        missingJobsByEmail.get(normalize(current.email)),
+        missingEmailsByNameAndJob.get(nameAndJobKey(current)),
+      ].filter((record) => record && (record.day === null || record.day >= current.day));
+      if (possibleUpdates.length) {
+        addReview(current, possibleUpdates.map((record) => {
+          const missing = record.email ? "Job Title" : "Email";
+          return `Record ${record.number} may update this application and is missing ${missing}. Verify the match before following up.`;
+        }));
+        continue;
+      }
 
       const manager = managers.get(current.managerKey) || { name: current.manager, candidates: [] };
       manager.candidates.push({

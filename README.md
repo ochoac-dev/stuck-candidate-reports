@@ -28,7 +28,8 @@ Accepted status dates include `2026-11-27`, `11/27/2026` (US month/day/year), an
 
 - Assessment Completed and Interview Requested qualify after two weekdays. Count Monday through Friday starting the day after the status date and include the report date. A Friday status change first qualifies on Tuesday. This version uses weekdays without a holiday calendar.
 - New candidate, Send Assessment, Interview Scheduled, and Offer Sent qualify at eight calendar days. Rejected is excluded. The draft shows elapsed calendar days, even for the two rules that use weekdays to qualify.
-- Matching email and job titles are compared without case or extra whitespace. Equivalent snapshots collapse, and the latest dated snapshot determines the result. Conflicting snapshots on the same latest date or conflicting undated snapshots need review. An unusable current snapshot never causes an older one to be used for outreach.
+- Matching email and job titles are compared without case or extra whitespace. Equivalent snapshots collapse. For each application keyed by email and job title, the latest dated snapshot determines the result. Conflicts and unusable current records go to review.
+- When a row is missing a job title, the report checks for a matching email. When it is missing an email, the report checks for a matching candidate name and job title. If the matching partial row dates to the same day or later, or has an unusable date, the report withholds the eligible draft entry and lists both records for review. Unmatched partial records appear individually in review.
 - A row with a blank required value, an unknown status, or a future status date appears for review. Review counts can include an older snapshot even if a separate, valid current snapshot qualifies for a draft.
 
 ## Run the tests

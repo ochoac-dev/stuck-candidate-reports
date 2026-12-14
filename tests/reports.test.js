@@ -129,6 +129,44 @@ test("does not fall back to an older manager when the latest record needs review
   assert.deepEqual(report.review.map(({ record }) => record), [3]);
 });
 
+test("withholds outreach when a newer rejection is missing email but matches name and job", () => {
+  const report = buildReport(csv([
+    ["Alex Demo", "alex@example.test", "Installer", "Jamie Lead", "Interview Requested", "2026-11-17"],
+    ["Alex Demo", "alex@example.test", "Dispatcher", "Jamie Lead", "Interview Requested", "2026-11-17"],
+    [" ALEX DEMO ", "", " installer ", "Jamie Lead", "Rejected", "2026-11-20"],
+  ]), reportDate);
+
+  assert.deepEqual(report.drafts[0].candidates.map(({ job }) => job), ["Dispatcher"]);
+  assert.deepEqual(report.review.map(({ record }) => record), [2, 4]);
+  assert.match(report.review[0].reasons.join(" "), /Record 4.*missing Email/);
+  assert.match(report.review[1].reasons.join(" "), /Missing Email/);
+});
+
+test("a matching partial record with no job title only withholds outreach if not provably older", () => {
+  for (const [partialDate, withhold] of [
+    ["2026-11-16", false],
+    ["2026-11-17", true],
+    ["2026-11-20", true],
+    ["", true],
+    ["31 Nov 2026", true],
+  ]) {
+    const report = buildReport(csv([
+      ["Alex Demo", "alex@example.test", "Installer", "Jamie Lead", "Interview Requested", "2026-11-17"],
+      ["Sam Demo", "sam@example.test", "Dispatcher", "Jamie Lead", "Interview Requested", "2026-11-17"],
+      ["Alex Demo", "alex@example.test", "", "Jamie Lead", "Rejected", "2026-11-13"],
+      ["Alex Demo", " ALEX@example.test ", "", "Jamie Lead", "Rejected", partialDate],
+      ["Sam Demo", "", "", "Jamie Lead", "Rejected", "2026-11-28"],
+    ]), reportDate);
+
+    assert.equal(report.stuckCount, withhold ? 1 : 2, partialDate);
+    assert.deepEqual(report.review.map(({ record }) => record), withhold ? [2, 4, 5, 6] : [4, 5, 6]);
+    if (withhold) {
+      assert.match(report.review[0].reasons.join(" "), /Record 5.*missing Job Title/);
+      assert.doesNotMatch(report.review[0].reasons.join(" "), /Record 4/);
+    }
+  }
+});
+
 test("reads shuffled columns, a UTF-8 BOM, quotes, multiline fields, and extra columns", () => {
   const exportText = "\uFEFF" + csv([
     ["Ignored", "Lee, Alex", "99", "22 Nov 2026", "Jamie Lead", 'Lead "A"\nInstaller', "alex@example.test", "Offer Sent"],
