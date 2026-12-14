@@ -284,6 +284,94 @@ button:disabled { cursor: progress; opacity: .65; }
 
 .demo-link:hover { color: #fff; }
 
+.saved-imports {
+  margin-top: 1.15rem;
+  padding-top: .95rem;
+  border-top: 1px solid #d9c9ff30;
+}
+
+#saved-imports-heading {
+  margin: 0;
+  font-size: .95rem;
+  font-weight: 700;
+}
+
+.saved-imports-help, .saved-imports-empty, .saved-imports-status {
+  margin: .4rem 0 0;
+  color: #d2c9e3;
+  font-size: .8rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.saved-imports-status { color: #e7d9ff; }
+
+.saved-import-list {
+  display: grid;
+  gap: .37rem;
+  max-block-size: clamp(8rem, 27vh, 14.5rem);
+  margin: .48rem -.32rem -.32rem;
+  padding: .32rem;
+  overflow: auto;
+  list-style: none;
+  scrollbar-color: #a58aca #2a2242;
+}
+
+.saved-import-list:empty { display: none; }
+
+.saved-import-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: .4rem;
+}
+
+.saved-open, .saved-remove {
+  min-height: 2.75rem;
+  border-color: #9383ac;
+  background: #e7d9ff0d;
+}
+
+.saved-open {
+  display: grid;
+  align-content: center;
+  min-width: 0;
+  gap: .16rem;
+  padding: .43rem .58rem;
+  color: #f8f3ff;
+  text-align: start;
+}
+
+.saved-open:hover, .saved-open[aria-current="true"] {
+  border-color: #b097d5;
+  background: #d7c1ff28;
+}
+
+.saved-open[aria-current="true"] { box-shadow: inset 3px 0 #d2b9ff; }
+
+.saved-filename, .saved-date {
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.saved-filename { font-size: .8rem; }
+.saved-date { color: #d7cce6; font-size: .73rem; font-weight: 500; }
+
+.saved-remove {
+  min-width: 4rem;
+  padding: .4rem .5rem;
+  color: #f0cbd7;
+  font-size: .74rem;
+}
+
+.saved-remove:hover {
+  border-color: #c991ab;
+  background: #623a51;
+  color: #fff3f7;
+}
+
+.saved-open:focus-visible, .saved-remove:focus-visible { outline-offset: 2px; }
+
 .run-status, .error {
   margin: 0 0 .9rem;
   padding: .62rem .8rem;
@@ -295,7 +383,7 @@ button:disabled { cursor: progress; opacity: .65; }
   line-height: 1.45;
 }
 
-.run-status:empty, .copy-status:empty {
+.run-status:empty, .copy-status:empty, .saved-imports-status:empty {
   position: absolute;
   inline-size: 1px;
   block-size: 1px;
@@ -591,6 +679,10 @@ textarea {
   }
   .report-form .primary { grid-column: 1 / -1; }
   .empty-state { min-height: 17rem; }
+}
+
+@media (max-height: 48rem) {
+  .setup-panel { position: static; }
 }
 
 @media (max-width: 44rem) {

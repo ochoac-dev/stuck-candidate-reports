@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="styles.css">
     <script src="vendor/papaparse.min.js" defer></script>
     <script src="reports.js" defer></script>
+    <script src="saved-imports.js" defer></script>
     <script src="app.js" defer></script>
   </head>
   <body>
@@ -48,6 +49,14 @@
             <a class="demo-link" href="examples/demo.csv" download>Download demo CSV</a>
             <p>Use November 30, 2026 for the demo.</p>
           </div>
+
+          <section class="saved-imports" aria-labelledby="saved-imports-heading">
+            <h3 id="saved-imports-heading" tabindex="-1">Saved imports</h3>
+            <p class="saved-imports-help">Stored in this browser on this device.</p>
+            <p class="saved-imports-empty" id="saved-imports-empty" hidden>No saved imports yet.</p>
+            <ul class="saved-import-list" id="saved-import-list"></ul>
+            <p class="saved-imports-status" id="saved-imports-status" role="status"></p>
+          </section>
         </aside>
 
         <section class="output-area" aria-label="Report output">
