@@ -60,7 +60,7 @@ function showDraft() {
   copyStatus.textContent = "";
 }
 
-function showMoreReview() {
+function showMoreReview(focusNextRecord = false) {
   const next = report.review.slice(renderedReviews, renderedReviews + 50);
   const listItems = document.createDocumentFragment();
   for (const record of next) {
@@ -73,8 +73,13 @@ function showMoreReview() {
     item.append(label, reasons);
     listItems.append(item);
   }
+  const firstNewRecord = listItems.firstElementChild;
   reviewList.append(listItems);
   renderedReviews += next.length;
+  if (focusNextRecord && firstNewRecord) {
+    firstNewRecord.tabIndex = -1;
+    firstNewRecord.focus();
+  }
   moreReview.hidden = renderedReviews >= report.review.length;
 }
 
@@ -166,7 +171,7 @@ fileInput.addEventListener("change", () => {
 });
 dateInput.addEventListener("input", resetResults);
 managerInput.addEventListener("change", showDraft);
-moreReview.addEventListener("click", showMoreReview);
+moreReview.addEventListener("click", () => showMoreReview(true));
 
 for (const button of document.querySelectorAll("[data-copy]")) {
   button.addEventListener("click", async () => {
