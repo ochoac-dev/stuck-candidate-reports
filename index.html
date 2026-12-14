@@ -60,11 +60,46 @@
           </div>
 
           <div id="results" hidden>
-            <section class="panel summary" aria-labelledby="summary-heading">
-              <div class="summary-header">
-                <h2 id="summary-heading" tabindex="-1">Report summary</h2>
-                <p id="summary-date"></p>
+            <section class="panel draft-panel" id="draft-panel" aria-labelledby="draft-heading">
+              <div class="draft-header">
+                <div>
+                  <h2 id="draft-heading" tabindex="-1">Email drafts</h2>
+                  <p id="draft-date"></p>
+                </div>
+                <p class="copy-progress" id="copy-progress"></p>
               </div>
+              <div class="draft-workspace">
+                <section class="manager-pane" aria-labelledby="manager-heading">
+                  <h3 id="manager-heading">Hiring managers</h3>
+                  <ul class="manager-list" id="manager-list"></ul>
+                </section>
+                <section class="draft-content" id="draft-content" aria-labelledby="selected-manager">
+                  <h3 id="selected-manager"></h3>
+                  <div class="copy-header">
+                    <label for="draft-subject">Subject</label>
+                    <button type="button" class="secondary" data-copy="draft-subject">Copy subject</button>
+                  </div>
+                  <input id="draft-subject" type="text" readonly>
+                  <div class="copy-header body-header">
+                    <label for="draft-body">Message</label>
+                    <button type="button" class="secondary" data-copy="draft-body">Copy message</button>
+                  </div>
+                  <textarea id="draft-body" rows="13" readonly></textarea>
+                  <p class="copy-status" id="copy-status" role="status" aria-live="polite"></p>
+                </section>
+              </div>
+            </section>
+
+            <details class="panel review" id="review-panel" hidden>
+              <summary id="review-heading">Records to review</summary>
+              <p>Use the record number to find the entry in the CSV. The header is record 1 unless the file starts with blank lines.</p>
+              <ol id="review-list"></ol>
+              <button type="button" class="secondary" id="more-review" hidden>Show more records</button>
+            </details>
+
+            <details class="panel summary" id="import-stats">
+              <summary class="summary-header" id="summary-heading">Import statistics</summary>
+              <p id="summary-date"></p>
               <dl>
                 <div><dt>Stuck applications</dt><dd id="stuck-count"></dd></div>
                 <div><dt>Email drafts</dt><dd id="draft-count"></dd></div>
@@ -77,35 +112,7 @@
                 <h3>Import notes</h3>
                 <ul id="import-note-list"></ul>
               </div>
-            </section>
-
-            <details class="panel review" id="review-panel" hidden>
-              <summary id="review-heading">Records to review</summary>
-              <p>Use the record number to find the entry in the CSV. The header is record 1 unless the file starts with blank lines.</p>
-              <ol id="review-list"></ol>
-              <button type="button" class="secondary" id="more-review" hidden>Show more records</button>
             </details>
-
-            <section class="panel draft-panel" id="draft-panel" aria-labelledby="draft-heading">
-              <div class="draft-header">
-                <h2 id="draft-heading">Email drafts</h2>
-                <div class="field">
-                  <label for="manager">Hiring manager</label>
-                  <select id="manager"></select>
-                </div>
-              </div>
-              <div class="copy-header">
-                <label for="draft-subject">Subject</label>
-                <button type="button" class="secondary" data-copy="draft-subject">Copy subject</button>
-              </div>
-              <input id="draft-subject" type="text" readonly>
-              <div class="copy-header body-header">
-                <label for="draft-body">Message</label>
-                <button type="button" class="secondary" data-copy="draft-body">Copy message</button>
-              </div>
-              <textarea id="draft-body" rows="13" readonly></textarea>
-              <p class="copy-status" id="copy-status" role="status" aria-live="polite"></p>
-            </section>
           </div>
         </section>
       </div>
