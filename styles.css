@@ -1,0 +1,131 @@
+:root {
+  color-scheme: light;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  color: #182923;
+  background: #f2f5f0;
+  font-synthesis: none;
+  --surface: #fff;
+  --quiet: #4e6259;
+  --border: #ccd9d0;
+  --accent: #145e49;
+  --accent-dark: #0d4937;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body { margin: 0; }
+
+.workspace {
+  width: min(68rem, 100% - 2.5rem);
+  margin: 0 auto;
+  padding: clamp(2rem, 6vw, 5.5rem) 0 4rem;
+}
+
+.page-heading { margin-bottom: 2rem; }
+.page-heading h1 {
+  font-size: clamp(2.15rem, 5.2vw, 3.9rem);
+  font-weight: 660;
+  letter-spacing: -.055em;
+  line-height: 1.03;
+  margin: 0 0 .75rem;
+}
+.page-heading p { color: var(--quiet); font-size: 1.05rem; margin: 0; }
+
+.panel {
+  border: 1px solid var(--border);
+  border-radius: .9rem;
+  background: var(--surface);
+  padding: clamp(1rem, 2.5vw, 1.55rem);
+}
+
+.report-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 10rem max-content;
+  align-items: end;
+  gap: 1rem;
+}
+
+.field { display: grid; gap: .42rem; min-width: 0; }
+label { font-weight: 620; }
+
+input, select, textarea, button {
+  font: inherit;
+  border: 1px solid var(--border);
+  border-radius: .45rem;
+  background: #fff;
+  color: inherit;
+}
+
+input, select, textarea { padding: .62rem .72rem; width: 100%; min-width: 0; }
+input, select, .primary { min-height: 2.85rem; }
+input[readonly], textarea { background: #f8faf7; }
+input[type="file"] { padding: .46rem .58rem; }
+input[type="file"]::file-selector-button {
+  font: inherit;
+  background: #e8f1eb;
+  border: 0;
+  border-radius: .25rem;
+  color: var(--accent-dark);
+  margin-right: .6rem;
+  padding: .26rem .55rem;
+}
+
+button { cursor: pointer; font-weight: 620; }
+.primary { background: var(--accent); border-color: var(--accent); color: #fff; padding: .58rem 1rem; }
+.primary:hover { background: var(--accent-dark); }
+.secondary { background: #f2f7f3; color: var(--accent-dark); padding: .4rem .65rem; }
+.secondary:hover { background: #e2efe6; }
+button:disabled { cursor: progress; opacity: .65; }
+:focus-visible { outline: 3px solid #137252; outline-offset: 3px; }
+h2 { font-size: 1.21rem; margin: 0; letter-spacing: -.015em; }
+
+.run-status, .error { margin: .85rem 0; }
+.run-status { color: var(--quiet); }
+.run-status:empty, .copy-status:empty { display: none; }
+.error {
+  color: #842b1e;
+  background: #fff0eb;
+  border: 1px solid #deb4a8;
+  border-radius: .45rem;
+  padding: .75rem 1rem;
+}
+
+#results { display: grid; gap: 1rem; }
+.summary dl {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: .9rem;
+  margin: .85rem 0 0;
+}
+.summary dl div { display: flex; flex-direction: column; border-top: 1px solid var(--border); padding-top: .65rem; }
+.summary dt { color: var(--quiet); font-size: .85rem; }
+.summary dd { order: -1; margin: 0 0 .25rem; font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+
+.draft-header { display: flex; justify-content: space-between; gap: 1rem; align-items: center; margin-bottom: 1rem; }
+.draft-header .field { width: min(100%, 20rem); }
+.copy-header { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin-bottom: .4rem; }
+.body-header { margin-top: .95rem; }
+textarea { min-height: 10rem; line-height: 1.48; resize: vertical; }
+.copy-status { margin: .5rem 0 0; color: var(--accent-dark); }
+
+.review { border-left: 4px solid #98632d; }
+.review summary { cursor: pointer; font-weight: 650; }
+.review p { color: var(--quiet); line-height: 1.4; }
+.review ol { list-style: none; margin: 1rem 0; padding: 0; }
+.review li { border-top: 1px solid var(--border); padding: .65rem 0; overflow-wrap: anywhere; }
+.review li p { margin: .24rem 0 0; }
+
+@media (max-width: 760px) {
+  .report-form { grid-template-columns: minmax(0, 1fr) 10rem; }
+  .report-form .primary { grid-column: 1 / -1; justify-self: start; }
+  .summary dl { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 480px) {
+  .workspace { width: calc(100% - 1.5rem); }
+  .report-form { grid-template-columns: 1fr; }
+  .report-form .primary { justify-self: stretch; }
+  .summary dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .draft-header { flex-direction: column; align-items: stretch; }
+}

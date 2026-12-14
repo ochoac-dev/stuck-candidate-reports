@@ -1,0 +1,147 @@
+/* global CandidateReports */
+"use strict";
+
+const form = document.getElementById("report-form");
+const fileInput = document.getElementById("csv");
+const dateInput = document.getElementById("report-date");
+const generate = document.getElementById("generate");
+const errorMessage = document.getElementById("error");
+const statusMessage = document.getElementById("run-status");
+const results = document.getElementById("results");
+const draftPanel = document.getElementById("draft-panel");
+const managerInput = document.getElementById("manager");
+const draftSubject = document.getElementById("draft-subject");
+const draftBody = document.getElementById("draft-body");
+const copyStatus = document.getElementById("copy-status");
+const reviewPanel = document.getElementById("review-panel");
+const reviewHeading = document.getElementById("review-heading");
+const reviewList = document.getElementById("review-list");
+const moreReview = document.getElementById("more-review");
+const formatNumber = new Intl.NumberFormat("en");
+
+const localDate = new Date();
+dateInput.value = [
+  localDate.getFullYear(),
+  String(localDate.getMonth() + 1).padStart(2, "0"),
+  String(localDate.getDate()).padStart(2, "0"),
+].join("-");
+
+let report;
+let renderedReviews = 0;
+
+function resetResults() {
+  report = undefined;
+  results.hidden = true;
+  errorMessage.hidden = true;
+  errorMessage.textContent = "";
+  statusMessage.textContent = "";
+  copyStatus.textContent = "";
+  managerInput.replaceChildren();
+  draftSubject.value = "";
+  draftBody.value = "";
+  reviewList.replaceChildren();
+  reviewPanel.open = false;
+  renderedReviews = 0;
+}
+
+function showDraft() {
+  const draft = report.drafts[managerInput.value];
+  draftSubject.value = draft.subject;
+  draftBody.value = draft.body;
+  draftBody.scrollTop = 0;
+  copyStatus.textContent = "";
+}
+
+function showMoreReview() {
+  const next = report.review.slice(renderedReviews, renderedReviews + 50);
+  const listItems = document.createDocumentFragment();
+  for (const record of next) {
+    const item = document.createElement("li");
+    const label = document.createElement("strong");
+    const context = [record.candidate, record.job].filter(Boolean).join(" — ");
+    label.textContent = context ? `Record ${record.record} · ${context}` : `Record ${record.record}`;
+    const reasons = document.createElement("p");
+    reasons.textContent = record.reasons.join(" ");
+    item.append(label, reasons);
+    listItems.append(item);
+  }
+  reviewList.append(listItems);
+  renderedReviews += next.length;
+  moreReview.hidden = renderedReviews >= report.review.length;
+}
+
+function showReport() {
+  const counts = {
+    "records-read": report.recordsRead,
+    "stuck-count": report.stuckCount,
+    "draft-count": report.drafts.length,
+    "review-count": report.review.length,
+    "duplicate-count": report.duplicates,
+    "multi-job-count": report.multiJobPeople,
+  };
+  for (const [id, count] of Object.entries(counts)) {
+    document.getElementById(id).textContent = formatNumber.format(count);
+  }
+
+  draftPanel.hidden = report.drafts.length === 0;
+  for (const [index, draft] of report.drafts.entries()) {
+    const total = formatNumber.format(draft.candidates.length);
+    managerInput.add(new Option(`${draft.name} (${total})`, index));
+  }
+  if (report.drafts.length) showDraft();
+
+  reviewPanel.hidden = report.review.length === 0;
+  reviewHeading.textContent = `Records to review (${formatNumber.format(report.review.length)})`;
+  if (report.review.length) showMoreReview();
+
+  if (!report.recordsRead) statusMessage.textContent = "The export contains no applicant records.";
+  else if (!report.drafts.length) statusMessage.textContent = "No stuck applications qualified for an email draft.";
+  else {
+    const total = formatNumber.format(report.drafts.length);
+    statusMessage.textContent = `${total} email ${report.drafts.length === 1 ? "draft" : "drafts"} ready.`;
+  }
+  results.hidden = false;
+}
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const file = fileInput.files[0];
+  const reportDate = dateInput.value;
+  resetResults();
+  if (!file || !reportDate) return;
+
+  for (const control of [fileInput, dateInput, generate]) control.disabled = true;
+  statusMessage.textContent = "Reading the CSV…";
+  try {
+    report = CandidateReports.buildReport(await file.text(), reportDate);
+    showReport();
+  } catch (error) {
+    statusMessage.textContent = "";
+    errorMessage.textContent = error instanceof Error ? error.message : "The export could not be read.";
+    errorMessage.hidden = false;
+  } finally {
+    for (const control of [fileInput, dateInput, generate]) control.disabled = false;
+  }
+});
+
+fileInput.addEventListener("change", resetResults);
+dateInput.addEventListener("input", resetResults);
+managerInput.addEventListener("change", showDraft);
+moreReview.addEventListener("click", showMoreReview);
+
+for (const button of document.querySelectorAll("[data-copy]")) {
+  button.addEventListener("click", async () => {
+    const target = document.getElementById(button.dataset.copy);
+    const label = target === draftSubject ? "Subject" : "Message";
+    const draftValue = target.value;
+    try {
+      await navigator.clipboard.writeText(draftValue);
+      if (draftValue === target.value) copyStatus.textContent = `${label} copied.`;
+    } catch {
+      if (draftValue !== target.value) return;
+      target.focus();
+      target.select();
+      copyStatus.textContent = `${label} selected. Press Ctrl+C (Windows) or Command+C (Mac) to copy.`;
+    }
+  });
+}

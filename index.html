@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Stuck Candidate Reports</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="vendor/papaparse.min.js" defer></script>
+    <script src="reports.js" defer></script>
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <main class="workspace">
+      <header class="page-heading">
+        <h1>Stuck Candidate Reports</h1>
+        <p>Turn a weekly applicant export into email drafts for hiring managers.</p>
+      </header>
+
+      <form class="panel report-form" id="report-form">
+        <div class="field">
+          <label for="csv">Applicant CSV</label>
+          <input id="csv" type="file" accept=".csv,text/csv" required>
+        </div>
+        <div class="field date-field">
+          <label for="report-date">Report date</label>
+          <input id="report-date" type="date" required>
+        </div>
+        <button class="primary" id="generate" type="submit">Generate drafts</button>
+      </form>
+      <p class="error" id="error" role="alert" hidden></p>
+      <p class="run-status" id="run-status" role="status" aria-live="polite"></p>
+
+      <div id="results" hidden>
+        <section class="panel summary" aria-labelledby="summary-heading">
+          <h2 id="summary-heading">Report summary</h2>
+          <dl>
+            <div><dt>Records read</dt><dd id="records-read"></dd></div>
+            <div><dt>Stuck applications</dt><dd id="stuck-count"></dd></div>
+            <div><dt>Drafts</dt><dd id="draft-count"></dd></div>
+            <div><dt>Records to review</dt><dd id="review-count"></dd></div>
+            <div><dt>Duplicates removed</dt><dd id="duplicate-count"></dd></div>
+            <div><dt>People with multiple jobs</dt><dd id="multi-job-count"></dd></div>
+          </dl>
+        </section>
+
+        <section class="panel draft-panel" id="draft-panel" aria-labelledby="draft-heading">
+          <div class="draft-header">
+            <h2 id="draft-heading">Email drafts</h2>
+            <div class="field">
+              <label for="manager">Hiring manager</label>
+              <select id="manager"></select>
+            </div>
+          </div>
+          <div class="copy-header">
+            <label for="draft-subject">Subject</label>
+            <button type="button" class="secondary" data-copy="draft-subject">Copy subject</button>
+          </div>
+          <input id="draft-subject" type="text" readonly>
+          <div class="copy-header body-header">
+            <label for="draft-body">Message</label>
+            <button type="button" class="secondary" data-copy="draft-body">Copy message</button>
+          </div>
+          <textarea id="draft-body" rows="13" readonly></textarea>
+          <p class="copy-status" id="copy-status" role="status" aria-live="polite"></p>
+        </section>
+
+        <details class="panel review" id="review-panel" hidden>
+          <summary id="review-heading">Records to review</summary>
+          <p>Use the record number to find the entry in the CSV. The header is record 1 unless the file starts with blank lines.</p>
+          <ol id="review-list"></ol>
+          <button type="button" class="secondary" id="more-review" hidden>Show more records</button>
+        </details>
+      </div>
+    </main>
+  </body>
+</html>
